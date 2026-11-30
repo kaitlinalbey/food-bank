@@ -5,9 +5,9 @@ import db
 DEMO_PASSWORD = "password123"
 
 BANKS = [
-    (1, "North Food Bank", "Little Rock"),
-    (2, "East Food Bank", "Little Rock"),
-    (3, "South Food Bank", "Little Rock"),
+    (1, "Central Food Pantry", "Little Rock"),
+    (2, "Northside Food Pantry", "Little Rock"),
+    (3, "Westside Food Pantry", "Little Rock"),
 ]
 
 USERS = [
@@ -27,13 +27,15 @@ ITEMS = [
 
 INVENTORY = [
     # bank_id, item_id, quantity, min_level, max_level
-    (1, 1, 210, 20, 200),
+    (1, 1, 260, 20, 200), 
     (1, 2, 50, 10, 100),
-    (1, 3, 30, 5, 60),
-    (2, 1, 14, 15, 150),
+    (1, 3, 3, 20, 60),
+    (1, 5, 80, 10, 40),
+    (2, 1, 5, 15, 150), 
+    (2, 3, 90, 10, 50),
     (2, 4, 40, 10, 80),
     (3, 2, 140, 10, 120),
-    (3, 5, 2, 5, 50),
+    (3, 5, 2, 10, 50),
 ]
 
 def seed(db_path):
