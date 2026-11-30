@@ -36,18 +36,11 @@
     {{ navlink('home', 'Dashboard') }}
     <p class="nav-group">Inventory</p>
     {{ navlink('my_inventory_page', 'My inventory') }}
-    {{ navlink('other_banks_page', 'Other food banks') }}
     {{ navlink('matching_page', 'Supply matching') }}
     <p class="nav-group">Operations</p>
     {{ navlink('transfers_page', 'Transfers') }}
-    {{ navlink('donations_page', 'Donations and waste') }}
-    {{ navlink('batches_page', 'Batches and recalls') }}
-    {{ navlink('transport_page', 'Transportation') }}
     <p class="nav-group">System</p>
     {{ navlink('offline_page', 'Offline sync') }}
-    {{ navlink('project_status', 'System status') }}
-    {{ navlink('more_page', 'More tools') }}
-    {% if is_admin %}{{ navlink('admin_page', 'Administration') }}{% endif %}
   </nav>
   <form method="post" action="{{ url_for('logout') }}" class="logout-form"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn btn-ghost">Log out</button></form>
 </aside>

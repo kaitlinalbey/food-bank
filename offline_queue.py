@@ -35,7 +35,7 @@ def _db(path):
 
 def save_snapshot(path,data):
     safe={'bank':data['bank'], 'inventory':[{'item_id':r['item_id'],
-        'item_name':r['item_name'],'quantity':r['quantity'], 'version':r['version']}
+        'item_name':r['item_name'],'quantity':r['quantity']}
         for r in data['inventory']]}
     with _db(path) as con:
         con.execute('INSERT OR REPLACE INTO snapshot(id,data_json) VALUES(1,?)',(json.dumps(safe),))
@@ -72,7 +72,7 @@ def enqueue(path,item_id,delta):
             raise ValueError('Only one unsynchronized change per item is allowed. Sync or discard it first.')
         key=secrets.token_urlsafe(24)
         con.execute('''INSERT INTO queued(op_key,item_id,delta,base_version,status)
-            VALUES(?,?,?,?,'pending')''',(key,item_id,delta,item['version']))
+            VALUES(?,?,?,?,'pending')''',(key,item_id,delta,0)) 
     return key
 
 

@@ -31,9 +31,7 @@
 {% elif ex.direction=='outgoing' and ex.status in ['pending','approved'] %}
 <form class="short-form" method="post" action="{{ url_for('change_exchange',exchange_id=ex.id,action='cancel') }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn btn-small">Cancel</button></form>
 {% elif ex.direction=='outgoing' and ex.status=='in_transit' %}
-<form class="short-form" method="post" action="{{ url_for('change_exchange',exchange_id=ex.id,action='receive') }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn btn-small btn-primary">Confirm received</button></form>
-<a class="small" href="{{ url_for('transport_page',_anchor='discrepancies') }}">Damaged or missing items?</a>
-{% else %}—{% endif %}
+<form class="short-form" method="post" action="{{ url_for('change_exchange',exchange_id=ex.id,action='receive') }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn btn-small btn-primary">Confirm received</button></form>{% else %}—{% endif %}
 </td></tr>{% endfor %}
 </tbody></table></div>
 {% else %}<p class="empty">{% if tab=='all' %}No transfers yet. Use <a href="{{ url_for('matching_page') }}">Supply matching</a> to request items another bank can share.{% else %}No transfers in "{{ labels[tab] }}".{% endif %}</p>{% endif %}

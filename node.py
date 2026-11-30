@@ -249,34 +249,6 @@ def create_node_app(bank_id,api_url='http://127.0.0.1:5000',queue_path=None,outa
         }
         save_snapshot(app.config['OFFLINE_DB'], data)
         return data
-    
-    #Fixed error where data and def were merged together -Kaitlin
-    def dashboard_data():
-        """Assemble main bank data from the central REST endpoints and refresh offline snapshot."""
-        inv_resp = call('GET', f'/api/banks/{bank_id}/inventory')
-        inventory = _enrich_own_inventory(inv_resp.get('inventory', []))
-        exchanges = call('GET', '/api/exchanges').get('exchanges', [])
-        notif_resp = optional('/api/notifications', {'notifications': [], 'unread_count': 0})
-        matches_resp = optional('/api/matches', {'matches': []})
-        banks = optional('/api/banks', {'banks': []}).get('banks', [])
-
-        bank_info = next((b for b in banks if b['id'] == bank_id), {'id': bank_id, 'name': bank_name})
-        incoming = [e for e in exchanges if e['supplier_bank_id'] == bank_id]
-        outgoing = [e for e in exchanges if e['requester_bank_id'] == bank_id]
-
-        data = {
-            'bank': bank_info,
-            'inventory': inventory,
-            'incoming': incoming,
-            'outgoing': outgoing,
-            'notifications': notif_resp.get('notifications', []),
-            'unread_notifications': notif_resp.get('unread_count', 0),
-            'matches': matches_resp.get('matches', []),
-            'banks': banks,
-        }
-        save_snapshot(app.config['OFFLINE_DB'], data)
-        return data
-
     def optional(route,default):
         """Secondary data: a failure shows an empty section instead of the offline screen."""
         try:
@@ -314,29 +286,19 @@ def create_node_app(bank_id,api_url='http://127.0.0.1:5000',queue_path=None,outa
     @page
     def home():
         args=request.args
-        # Bookmarks from the old single-page dashboard keep working: filters and bank
-        # choices are validated and sent to the page that now owns them.
-        other_requested=args.get('other_bank') or args.get('other_q') or args.get('other_category')
         own_requested=args.get('inventory')=='edit' or any(args.get(k) for k in ('q','category')) or args.get('status') not in (None,'','all')
-        if other_requested and not own_requested:
-            other=parse_filters(args.get('other_q'),args.get('other_category'),args.get('other_status'),shared=True)
-            params={'other_q':other['q'],'other_category':other['category'],'other_status':other['status']}
-            if args.get('other_bank',type=int):params['other_bank']=args.get('other_bank',type=int)
-            return redirect(url_for('other_banks_page',**{k:v for k,v in params.items() if v not in ('','all')}))
         if own_requested:
             params=own_params(args)
             if args.get('inventory')=='edit':params['inventory']='edit'
             return redirect(url_for('my_inventory_page',**params))
         data=dashboard_data()
-        nodes=optional('/api/nodes',{}).get('nodes',[])
         incoming=data.get('incoming',[]);outgoing=data.get('outgoing',[])
         summary={'awaiting_our_approval':sum(e['status']=='pending' for e in incoming),
-                 'ready_to_ship':sum(e['status']=='approved' for e in incoming),
-                 'waiting_for_others':sum(e['status'] in ('pending','approved') for e in outgoing),
-                 'to_receive':sum(e['status']=='in_transit' for e in outgoing),
-                 'offline_pending':sum(x['status'] in ('pending','conflict') for x in all_queue(app.config['OFFLINE_DB'])),
-                 'nodes_online':sum(1 for n in nodes if n.get('online')),'nodes_total':len(nodes)}
-        return render_template('dashboard.html',summary=summary,nodes=nodes,
+                 'ready_to_complete':sum(e['status']=='accepted' for e in outgoing),
+                 'waiting_for_others':sum(e['status']=='pending' for e in outgoing),
+                 'completed_received':sum(e['status']=='completed' for e in outgoing),
+                 'offline_pending':sum(x['status'] in ('pending','conflict') for x in all_queue(app.config['OFFLINE_DB']))}
+        return render_template('dashboard.html',summary=summary,
                                simulated=app.config['SIMULATED_API_OFFLINE'],**dict(data,user=current_user()))
 
     @app.get('/my-inventory')
@@ -396,15 +358,18 @@ def create_node_app(bank_id,api_url='http://127.0.0.1:5000',queue_path=None,outa
                              user=current_user())
         return (html,200) if online else (html,503)
 
-    
+    RETURN_PAGES={'request_transfer':('transfers_page',{'tab':'outgoing'},None),
+                  'read_notifications':('home',{},'notifications'),
+                  'queue_offline':('offline_page',{},'queue'),
+                  'synchronize_offline':('offline_page',{},'queue'),
+                  'discard_offline':('offline_page',{},'queue'),
+                  'simulate_offline':('offline_page',{},None)}
+
     def back(page_name=None):
         endpoint=request.endpoint
         action=(request.view_args or {}).get('action')
         if endpoint=='change_exchange':
             target=('transfers_page',{'tab':'incoming' if action in ('approve','decline','ship') else 'outgoing'},None)
-        elif endpoint=='advanced_action' and action in ADVANCED_ACTION_PAGES:
-            name,anchor=ADVANCED_ACTION_PAGES[action]
-            target=(name,{},anchor)
         else:
             target=RETURN_PAGES.get(endpoint,(page_name or 'home',{},None))
         name,params,anchor=target
