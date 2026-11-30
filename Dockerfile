@@ -9,5 +9,4 @@ COPY . .
 # because COPY would otherwise recreate /app/data owned by root.
 RUN mkdir -p /app/data && chown -R foodbank:foodbank /app/data
 USER foodbank
-EXPOSE 5000
-CMD ["python", "server.py", "--host", "0.0.0.0", "--port", "5000"]
+CMD python server.py --host 0.0.0.0 --port $PORT
