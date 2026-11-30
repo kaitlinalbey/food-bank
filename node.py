@@ -248,7 +248,10 @@ def create_node_app(bank_id,api_url='http://127.0.0.1:5000',queue_path=None,outa
             'banks': banks,
         }
         save_snapshot(app.config['OFFLINE_DB'], data)
-        return datadef dashboard_data():
+        return data
+    
+    #Fixed error where data and def were merged together -Kaitlin
+    def dashboard_data():
         """Assemble main bank data from the central REST endpoints and refresh offline snapshot."""
         inv_resp = call('GET', f'/api/banks/{bank_id}/inventory')
         inventory = _enrich_own_inventory(inv_resp.get('inventory', []))

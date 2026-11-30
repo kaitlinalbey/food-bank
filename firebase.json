@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "food-bank-dc",
     "public": "public",
     "ignore": [
       "firebase.json",
@@ -8,9 +9,10 @@
     "rewrites": [{
       "source": "**",
       "run": {
-        "serviceId": "food-bank-backend",
+        "serviceId": "food-bank-frontend",
         "region": "us-central1"
       }
     }]
   }
 }
+

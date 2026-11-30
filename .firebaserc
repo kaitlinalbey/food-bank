@@ -1,5 +1,7 @@
 {
   "projects": {
     "default": "food-bank-dc"
-  }
+  },
+  "targets": {},
+  "etags": {}
 }
