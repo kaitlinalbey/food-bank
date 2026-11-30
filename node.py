@@ -67,7 +67,6 @@ def _enrich_own_inventory(rows):
         max_lvl = item.get('max_level', 0)
         item['shortage'] = max(0, min_lvl - qty)
         item['surplus'] = max(0, qty - max_lvl)
-        item.setdefault('expiration_date', None)
         enriched.append(item)
     return enriched
 
@@ -265,8 +264,7 @@ def create_node_app(bank_id,api_url='http://127.0.0.1:5000',queue_path=None,outa
                      'category':(lambda r:(r['category'].lower(),r['item_name'].lower()),False),
                      'quantity':(lambda r:(r['quantity'],r['item_name'].lower()),False),
                      'shortage':(lambda r:(r['shortage'],r['item_name'].lower()),True),
-                     'surplus':(lambda r:(r['surplus'],r['item_name'].lower()),True),
-                     'expiration':(lambda r:(r['expiration_date'] is None,r['expiration_date'] or '',r['item_name'].lower()),False)}
+                     'surplus':(lambda r:(r['surplus'],r['item_name'].lower()),True)}
     OTHER_SORTS={'name':(lambda r:(r['item_name'].lower(),),False),
                  'category':(lambda r:(r['category'].lower(),r['item_name'].lower()),False),
                  'available':(lambda r:(r['available'],r['item_name'].lower()),True)}
@@ -307,9 +305,13 @@ def create_node_app(bank_id,api_url='http://127.0.0.1:5000',queue_path=None,outa
         data=dashboard_data()
         own_filters=parse_filters(request.args.get('q'),request.args.get('category'),request.args.get('status'))
         visible,sort=sort_rows(filter_inventory(data['inventory'],own_filters),request.args.get('sort'),INVENTORY_SORTS)
+        stocked={row['item_id'] for row in data['inventory']}
+        catalog=optional('/api/items',{'items':[]}).get('items',[])
+        addable_items=[item for item in catalog if item['id'] not in stocked]
         return render_template('inventory.html',inventory=data['inventory'],visible_inventory=visible,
                                own_filters=own_filters,own_categories=categories_for(data['inventory']),sort=sort,
-                               inventory_edit=request.args.get('inventory')=='edit',bank=data['bank'],user=current_user())
+                               inventory_edit=request.args.get('inventory')=='edit',bank=data['bank'],
+                               addable_items=addable_items,user=current_user())
 
 
     @app.get('/matching')
@@ -320,7 +322,7 @@ def create_node_app(bank_id,api_url='http://127.0.0.1:5000',queue_path=None,outa
         return render_template('matching.html',matches=data['matches'],shortages=shortages,
                                bank=data['bank'],user=current_user())
 
-    TRANSFER_TABS=('all','incoming','outgoing','pending','approved','in_transit','completed')
+    TRANSFER_TABS=('all','incoming','outgoing','pending','accepted','completed')
 
     @app.get('/transfers')
     @page
@@ -332,7 +334,6 @@ def create_node_app(bank_id,api_url='http://127.0.0.1:5000',queue_path=None,outa
         def match(e,t):
             if t=='all':return True
             if t in ('incoming','outgoing'):return e['direction']==t
-            if t=='completed':return e['status'] in ('received','declined','canceled')
             return e['status']==t
         counts={t:sum(1 for e in rows if match(e,t)) for t in TRANSFER_TABS}
         return render_template('transfers.html',transfers=[e for e in rows if match(e,tab)],tab=tab,counts=counts,
@@ -369,7 +370,7 @@ def create_node_app(bank_id,api_url='http://127.0.0.1:5000',queue_path=None,outa
         endpoint=request.endpoint
         action=(request.view_args or {}).get('action')
         if endpoint=='change_exchange':
-            target=('transfers_page',{'tab':'incoming' if action in ('approve','decline','ship') else 'outgoing'},None)
+            target=('transfers_page',{'tab':'incoming' if action in ('accept','decline') else 'outgoing'},None)
         else:
             target=RETURN_PAGES.get(endpoint,(page_name or 'home',{},None))
         name,params,anchor=target
@@ -403,11 +404,8 @@ def create_node_app(bank_id,api_url='http://127.0.0.1:5000',queue_path=None,outa
                 raw = request.form.get(field, '').strip()
                 if raw != '':
                     data[field] = int(raw)
-            # Support legacy 'target' field name if template still submits it.
-            if 'target' in request.form and request.form.get('target', '').strip() != '' and 'max_level' not in data:
-                data['max_level'] = int(request.form['target'])    
         except (KeyError,ValueError):
-            flash('Item ID is invalid.')
+            flash('Error: Quantity, min level and max level must be whole numbers.')
             return redirect(url_for('my_inventory_page',inventory='edit'))
         return perform('PUT',f'/api/inventory/{item_id}',data,return_inventory_edit=True)
 
@@ -417,10 +415,9 @@ def create_node_app(bank_id,api_url='http://127.0.0.1:5000',queue_path=None,outa
             item_id = int(request.form['item_id'])
             quantity = int(request.form.get('quantity', '0'))
             min_level = int(request.form.get('min_level', '0'))
-            max_raw = request.form.get('max_level') or request.form.get('target') or '0'
-            max_level = int(max_raw)
+            max_level = int(request.form.get('max_level', '0'))
         except (KeyError, ValueError):
-            flash('Error: Item ID, quantity, min level, and max level must be whole numbers.')
+            flash('Error: Choose an item, and enter whole numbers for quantity, min level and max level.')
             return redirect(url_for('my_inventory_page', inventory='edit'))
         payload = {
             'item_id': item_id,
@@ -429,14 +426,6 @@ def create_node_app(bank_id,api_url='http://127.0.0.1:5000',queue_path=None,outa
             'max_level': max_level,
         }
         return perform('POST','/api/inventory',payload,return_inventory_edit=True)
-
-    @app.post('/inventory/<int:item_id>/delete')
-    def remove_inventory(item_id):
-        if not session.get('token'):
-            return redirect(url_for('login_page'))
-        flash('Error: Removing items is not supported by the central API; set quantity to 0 instead.')
-        params = own_params(request.form)
-        return redirect(url_for('my_inventory_page', inventory='edit', **params))
 
     @app.post('/request')
     def request_transfer():
@@ -456,7 +445,7 @@ def create_node_app(bank_id,api_url='http://127.0.0.1:5000',queue_path=None,outa
 
     @app.post('/exchange/<int:exchange_id>/<action>')
     def change_exchange(exchange_id,action):
-        if action not in ('approve','decline','ship','receive','cancel'):
+        if action not in ('accept','decline','cancel','complete'):
             abort(404)
         return perform('POST',f'/api/exchanges/{exchange_id}/{action}')
 

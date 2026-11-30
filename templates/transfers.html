@@ -3,10 +3,11 @@
 {% block content %}
 {% set role = user.role if user else session.get('role') %}
 {% set can_transfer = role in ['staff','manager','admin','dispatcher'] %}
-{% set labels = {'all':'All','incoming':'Requests to us','outgoing':'Our requests','pending':'Pending','approved':'Approved','in_transit':'In transit','completed':'Completed'} %}
+{% set labels = {'all':'All','incoming':'Requests to us','outgoing':'Our requests','pending':'Pending','accepted':'Accepted','completed':'Completed'} %}
+{% set status_colors = {'pending':'info','accepted':'attn','completed':'ok','declined':'bad','cancelled':'bad'} %}
 <div class="page-head">
   <h1>Transfers</h1>
-  <p class="lead">Requests between banks. The supplying bank approves (stock is reserved), then ships (stock leaves). The requesting bank confirms receipt (stock arrives). New requests are made on <a href="{{ url_for('matching_page') }}">Supply matching</a>.</p>
+  <p class="lead">Requests between banks. The supplying bank accepts or declines a request. When the items arrive, the requesting bank marks it complete, and the stock moves from one bank to the other. New requests are made on <a href="{{ url_for('matching_page') }}">Supply matching</a>.</p>
 </div>
 <section class="panel" id="transfers">
 <nav class="inventory-tabs" aria-label="Filter transfers">
@@ -17,21 +18,21 @@
 {% for ex in transfers %}<tr>
 <td>#{{ ex.id }}</td>
 <td>{% if ex.direction=='incoming' %}We supply{% else %}We requested{% endif %}</td>
-<td>{{ ex.destination_bank_name if ex.direction=='incoming' else ex.source_bank_name }}</td>
-<td>{{ ex.item_name }}</td><td>{{ ex.quantity }}</td>
-<td><span class="tag tag-{{ {'pending':'info','approved':'attn','in_transit':'attn','received':'ok','declined':'bad','canceled':'bad'}[ex.status] }}">{{ ex.status|replace('_',' ') }}</span></td>
+<td>{{ ex.requester_name if ex.direction=='incoming' else ex.supplier_name }}</td>
+<td>{{ ex.item_name }}</td><td>{{ ex.quantity }} {{ ex.unit }}</td>
+<td><span class="tag tag-{{ status_colors.get(ex.status, 'info') }}">{{ ex.status }}</span></td>
 <td class="small">{{ ex.updated_at }}</td>
 <td>
+{# Buttons follow the API's rules: supplier accepts/declines a pending request;
+   requester cancels a pending request or completes an accepted one. #}
 {% if not can_transfer %}—
 {% elif ex.direction=='incoming' and ex.status=='pending' %}
-{% for action in ['approve','decline'] %}<form class="short-form" method="post" action="{{ url_for('change_exchange',exchange_id=ex.id,action=action) }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn btn-small{% if action=='approve' %} btn-primary{% endif %}">{{ action|capitalize }}</button></form>{% endfor %}
-{% elif ex.direction=='incoming' and ex.status=='approved' %}
-<form class="short-form" method="post" action="{{ url_for('change_exchange',exchange_id=ex.id,action='ship') }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn btn-small btn-primary">Mark shipped</button></form>
-{% elif ex.direction=='incoming' and ex.status=='in_transit' %}<span class="small">Waiting for the other bank to confirm receipt</span>
-{% elif ex.direction=='outgoing' and ex.status in ['pending','approved'] %}
+{% for action in ['accept','decline'] %}<form class="short-form" method="post" action="{{ url_for('change_exchange',exchange_id=ex.id,action=action) }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn btn-small{% if action=='accept' %} btn-primary{% endif %}">{{ action|capitalize }}</button></form>{% endfor %}
+{% elif ex.direction=='incoming' and ex.status=='accepted' %}<span class="small">Waiting for the other bank to mark it received</span>
+{% elif ex.direction=='outgoing' and ex.status=='pending' %}
 <form class="short-form" method="post" action="{{ url_for('change_exchange',exchange_id=ex.id,action='cancel') }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn btn-small">Cancel</button></form>
-{% elif ex.direction=='outgoing' and ex.status=='in_transit' %}
-<form class="short-form" method="post" action="{{ url_for('change_exchange',exchange_id=ex.id,action='receive') }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn btn-small btn-primary">Confirm received</button></form>{% else %}—{% endif %}
+{% elif ex.direction=='outgoing' and ex.status=='accepted' %}
+<form class="short-form" method="post" action="{{ url_for('change_exchange',exchange_id=ex.id,action='complete') }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn btn-small btn-primary">Mark received</button></form>{% else %}—{% endif %}
 </td></tr>{% endfor %}
 </tbody></table></div>
 {% else %}<p class="empty">{% if tab=='all' %}No transfers yet. Use <a href="{{ url_for('matching_page') }}">Supply matching</a> to request items another bank can share.{% else %}No transfers in "{{ labels[tab] }}".{% endif %}</p>{% endif %}

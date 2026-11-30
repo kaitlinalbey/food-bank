@@ -6,7 +6,6 @@ OWN_STATUSES = (
     "out_of_stock",
     "shortage",
     "surplus",
-    "expired",
     "at_target",
 )
 SHARED_STATUSES = ("all", "available", "unavailable")
@@ -64,12 +63,9 @@ def filter_inventory(rows, filters, *, shared=False):
                 continue
             if status == "surplus" and item.get("surplus", 0) <= 0:
                 continue
-            if status == "expired" and not item.get("expired", False):
-                continue
             if status == "at_target" and (
                 item.get("shortage", 0)
                 or item.get("surplus", 0)
-                or item.get("expired", False)
             ):
                 continue
 

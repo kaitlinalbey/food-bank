@@ -12,7 +12,7 @@
 {% set keep = {'q':own_filters.q,'category':own_filters.category,'status':own_filters.status} %}
 <div class="page-head">
   <h1>My inventory</h1>
-  <p class="lead">Stock at {{ bank_name }}. {% if can_edit %}View is read-only; use <strong>Edit Inventory</strong> to change quantities, targets and items.{% else %}Your role can view this inventory but not change it.{% endif %}</p>
+  <p class="lead">Stock at {{ bank_name }}. {% if can_edit %}View is read-only; use <strong>Edit Inventory</strong> to change quantities and stock levels or add items.{% else %}Your role can view this inventory but not change it.{% endif %}</p>
 </div>
 
 <section id="inventory">
@@ -31,7 +31,7 @@
 </select></label>
 <label>Stock filter
 <select name="status">
-{% for value,label in [('all','All items'),('in_stock','In stock'),('out_of_stock','Out of stock'),('shortage','Shortages'),('surplus','Surplus'),('expired','Expired / unusable'),('at_target','At target')] %}
+{% for value,label in [('all','All items'),('in_stock','In stock'),('out_of_stock','Out of stock'),('shortage','Shortages'),('surplus','Surplus'),('at_target','At target')] %}
 <option value="{{ value }}" {% if own_filters.status==value %}selected{% endif %}>{{ label }}</option>
 {% endfor %}
 </select></label>
@@ -43,58 +43,55 @@
 <div class="scroll"><table>
 <thead><tr>
 {% for key,label in [('name','Item'),('category','Category'),('quantity','In stock')] %}<th>{% if sort==key %}{{ label }} &#9660;{% else %}<a href="{{ url_for('my_inventory_page',sort=key,**keep) }}">{{ label }}</a>{% endif %}</th>{% endfor %}
-<th>Target</th><th>Usable stock</th><th>Reserved</th>
-{% for key,label in [('surplus','Surplus'),('shortage','Shortage'),('expiration','Next expiration')] %}<th>{% if sort==key %}{{ label }} &#9660;{% else %}<a href="{{ url_for('my_inventory_page',sort=key,**keep) }}">{{ label }}</a>{% endif %}</th>{% endfor %}
+<th>Min level</th><th>Max level</th>
+{% for key,label in [('surplus','Surplus'),('shortage','Shortage')] %}<th>{% if sort==key %}{{ label }} &#9660;{% else %}<a href="{{ url_for('my_inventory_page',sort=key,**keep) }}">{{ label }}</a>{% endif %}</th>{% endfor %}
 <th>Condition</th></tr></thead>
 <tbody>
 {% for item in visible_inventory %}
 <tr>
 <td><strong>{{ item.item_name }}</strong><span class="small"> ({{ item.unit }})</span></td>
 <td>{{ item.category }}</td>
-<td>{{ item.quantity }}</td><td>{{ item.target }}</td><td>{{ item.usable }}</td>
-<td>{{ item.reserved }}</td><td>{{ item.surplus }}</td><td>{{ item.shortage }}</td>
-<td>{{ item.expiration_date or 'Not recorded' }}</td>
-<td>{% if item.expired %}<span class="tag tag-bad">Expired / Unusable</span>{% elif item.shortage > 0 %}<span class="tag tag-warn">Shortage</span>{% elif item.surplus > 0 %}<span class="tag tag-ok">Surplus</span>{% else %}<span class="tag">At target</span>{% endif %}
-<span class="small">({{ item.lot_count }} active batch{% if item.lot_count != 1 %}es{% endif %})</span></td>
+<td>{{ item.quantity }}</td><td>{{ item.min_level }}</td><td>{{ item.max_level }}</td>
+<td>{{ item.surplus }}</td><td>{{ item.shortage }}</td>
+<td>{% if item.shortage > 0 %}<span class="tag tag-warn">Shortage</span>{% elif item.surplus > 0 %}<span class="tag tag-ok">Surplus</span>{% else %}<span class="tag">At target</span>{% endif %}</td>
 </tr>
-{% else %}<tr><td colspan="10" class="empty">{% if inventory %}No items match your search and filters. Try another word or <a href="{{ url_for('my_inventory_page') }}">clear the filters</a>.{% else %}This bank has no inventory items yet.{% if can_edit %} Select Edit Inventory to add one.{% endif %}{% endif %}</td></tr>
+{% else %}<tr><td colspan="8" class="empty">{% if inventory %}No items match your search and filters. Try another word or <a href="{{ url_for('my_inventory_page') }}">clear the filters</a>.{% else %}This bank has no inventory items yet.{% if can_edit %} Select Edit Inventory to add one.{% endif %}{% endif %}</td></tr>
 {% endfor %}
 </tbody></table></div>
 {% else %}
 <p class="note">Edit mode: change quantities and stock levels, then save each row.</p>
 <div class="scroll"><table>
-<thead><tr><th>Item / category</th><th>Qty / target / expiration</th><th>Surplus</th><th>Need</th><th>Actions</th></tr></thead>
+<thead><tr><th>Item / category</th><th>Quantity / min level / max level</th><th>Surplus</th><th>Need</th></tr></thead>
 <tbody>
 {% for item in visible_inventory %}
 <tr>
-<td>{{ item.item_name }} ({{ item.unit }})<p class="small">{{ item.category }}{% if item.expired %} — EXPIRED{% endif %}</p></td>
+<td>{{ item.item_name }} ({{ item.unit }})<p class="small">{{ item.category }}</p></td>
 <td><form method="post" action="{{ url_for('save_inventory') }}" class="formline">
 <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="item_id" value="{{ item.item_id }}"><input type="hidden" name="q" value="{{ own_filters.q }}"><input type="hidden" name="category" value="{{ own_filters.category }}"><input type="hidden" name="status" value="{{ own_filters.status }}"><input type="hidden" name="sort" value="{{ sort }}">
 <label>Qty <input type="number" name="quantity" min="0" value="{{ item.quantity }}" required></label>
-<label>Target <input type="number" name="target" min="0" value="{{ item.target }}" required></label>
-<label>Expiration <input type="date" name="expiration_date" value="{{ item.expiration_date or '' }}"></label>
+<label>Min <input type="number" name="min_level" min="0" value="{{ item.min_level }}" required></label>
+<label>Max <input type="number" name="max_level" min="0" value="{{ item.max_level }}" required></label>
 <button class="btn btn-small">Save</button></form></td>
-<td>{{ item.surplus }}{% if item.reserved %} <span class="small">({{ item.reserved }} reserved)</span>{% endif %}</td>
+<td>{{ item.surplus }}</td>
 <td>{{ item.shortage }}</td>
-<td><form method="post" action="{{ url_for('remove_inventory',item_id=item.item_id) }}">
-<input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="q" value="{{ own_filters.q }}"><input type="hidden" name="category" value="{{ own_filters.category }}"><input type="hidden" name="status" value="{{ own_filters.status }}"><input type="hidden" name="sort" value="{{ sort }}"><button class="btn btn-small btn-danger">Remove</button></form><span class="small">Set quantity to 0 first</span></td>
 </tr>
-{% else %}<tr><td colspan="5" class="empty">No matching items. Clear the filters above or add an item below.</td></tr>
+{% else %}<tr><td colspan="4" class="empty">No matching items. Clear the filters above or add an item below.</td></tr>
 {% endfor %}
 </tbody></table></div>
 <h2>Add item</h2>
+{# addable_items comes from my_inventory_page() in node.py: the central item catalog
+   minus the items this bank already has. #}
+{% if addable_items %}
 <form class="formline" method="post" action="{{ url_for('add_inventory') }}">
 <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-{# No hidden "category" filter here: the item's own Category field below uses that name. #}
-<input type="hidden" name="q" value="{{ own_filters.q }}"><input type="hidden" name="status" value="{{ own_filters.status }}"><input type="hidden" name="sort" value="{{ sort }}">
-<label>Name <input name="name" required placeholder="Example: Rice"></label>
-<label>Unit <input name="unit" required value="boxes"></label>
-<label>Category <input name="category" required value="Other"></label>
+<input type="hidden" name="q" value="{{ own_filters.q }}"><input type="hidden" name="category" value="{{ own_filters.category }}"><input type="hidden" name="status" value="{{ own_filters.status }}"><input type="hidden" name="sort" value="{{ sort }}">
+<label>Item <select name="item_id" required>{% for item in addable_items %}<option value="{{ item.id }}">{{ item.name }} ({{ item.unit }}, {{ item.category }})</option>{% endfor %}</select></label>
 <label>Quantity <input type="number" min="0" name="quantity" value="0" required></label>
-<label>Target <input type="number" min="0" name="target" value="10" required></label>
-<label>Expiration <input type="date" name="expiration_date"></label>
+<label>Min level <input type="number" min="0" name="min_level" value="10" required></label>
+<label>Max level <input type="number" min="0" name="max_level" value="100" required></label>
 <button class="btn btn-primary">Add</button>
 </form>
+{% else %}<p class="empty">Every item in the catalog is already in this bank's inventory.</p>{% endif %}
 {% endif %}
 </section>
 {% endblock %}
