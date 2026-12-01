@@ -78,17 +78,12 @@ def create_node_app(bank_id,api_url=None,queue_path=None,outage_simulation=None)
     app=Flask(__name__)
     app.secret_key=os.environ.get('FOOD_BANK_SESSION_SECRET') or secrets.token_hex(32)
     app.config.update(BANK_ID=bank_id,API_URL=api_url.rstrip('/'),
-                      SIMULATED_API_OFFLINE=False,
-                      # The connection-outage simulation is a classroom demo tool. It is off
-                      # unless demo mode is switched on explicitly (FOOD_BANK_DEMO_MODE=1).
-                      OUTAGE_SIMULATION_ENABLED=_demo_mode_enabled() if outage_simulation is None else bool(outage_simulation),
-                      # Set FOOD_BANK_SECURE_COOKIES=1 when the nodes are served over HTTPS.
-                      SESSION_COOKIE_SECURE=os.environ.get('FOOD_BANK_SECURE_COOKIES','')=='1',
-                      OFFLINE_DB=str(queue_path or (Path(os.environ.get('FOOD_BANK_QUEUE_DIR') or Path(__file__).resolve().parent/'data')/f'node_{bank_id}_queue.db')),
-                      SESSION_COOKIE_HTTPONLY=True,SESSION_COOKIE_SAMESITE='Lax',
-                      # Browsers do not separate cookies by port, so every node on 127.0.0.1
-                      # needs its own cookie name or logging into one node logs out the others.
-                      SESSION_COOKIE_NAME=f'foodbank_node_{bank_id}')
+        SIMULATED_API_OFFLINE=False,
+        OUTAGE_SIMULATION_ENABLED=_demo_mode_enabled() if outage_simulation is None else bool(outage_simulation),
+        SESSION_COOKIE_SECURE=os.environ.get('FOOD_BANK_SECURE_COOKIES','')=='1',
+        OFFLINE_DB=str(queue_path or (Path(os.environ.get('FOOD_BANK_QUEUE_DIR') or Path(__file__).resolve().parent/'data')/f'node_{bank_id}_queue.db')),
+        SESSION_COOKIE_HTTPONLY=True,SESSION_COOKIE_SAMESITE='Lax',
+        SESSION_COOKIE_NAME=os.environ.get('FOOD_BANK_SESSION_COOKIE_NAME',f'foodbank_node_{bank_id}'))
     bank_name=BANK_NAMES.get(bank_id,f'Food Bank #{bank_id}')
 
     def call(method,path,payload=None):
