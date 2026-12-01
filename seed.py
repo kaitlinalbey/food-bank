@@ -1,8 +1,6 @@
 import sys
-from auth import hash_password
+from auth import check_password, hash_password
 import db
-
-DEMO_PASSWORD = "password123"
 
 BANKS = [
     (1, "Central Food Pantry", "Little Rock"),
@@ -11,10 +9,11 @@ BANKS = [
 ]
 
 USERS = [
-    ("admin", 1, "admin"),
-    ("staff1", 1, "staff"),
-    ("staff2", 2, "staff"),
-    ("staff3", 3, "staff"),
+    ("admin", 1, "admin", "admin123"),
+    ("staff", 1, "staff", "demo123"),
+    ("staff1", 1, "staff", "password123"),
+    ("staff2", 2, "staff", "password123"),
+    ("staff3", 3, "staff", "password123"),
 ]
 
 ITEMS = [
@@ -44,7 +43,28 @@ def seed(db_path):
 
     try:
         if conn.execute("SELECT COUNT(*) FROM banks").fetchone()[0] > 0:
-            print(f"Database {db_path} already seeded.")
+            with conn:
+                bank_ids = {
+                    row["id"] for row in conn.execute("SELECT id FROM banks")
+                }
+                for username, bank_id, role, password in USERS[:2]:
+                    if bank_id not in bank_ids:
+                        continue
+                    user = conn.execute(
+                        "SELECT password_hash FROM users WHERE username = ?",
+                        (username,),
+                    ).fetchone()
+                    if user is None:
+                        conn.execute(
+                            "INSERT INTO users (username, bank_id, password_hash, role) VALUES (?, ?, ?, ?)",
+                            (username, bank_id, hash_password(password), role),
+                        )
+                    elif check_password(user["password_hash"], "password123"):
+                        conn.execute(
+                            "UPDATE users SET password_hash = ? WHERE username = ?",
+                            (hash_password(password), username),
+                        )
+            print(f"Ensured demo accounts in {db_path}.")
             return
         
         with conn:
@@ -53,7 +73,7 @@ def seed(db_path):
             )
             conn.executemany(
                 "INSERT INTO users (username, bank_id, password_hash, role) VALUES (?, ?, ?, ?)",
-                [(u, b, hash_password(DEMO_PASSWORD), role) for u, b, role in USERS],
+                [(u, b, hash_password(password), role) for u, b, role, password in USERS],
             )
             conn.executemany("INSERT INTO items (id, name, unit, category) VALUES (?, ?, ?, ?)", ITEMS)
             conn.executemany(

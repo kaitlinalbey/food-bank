@@ -1,3 +1,5 @@
+import os
+
 from flask import Flask, jsonify
 from werkzeug.exceptions import HTTPException
 
@@ -8,10 +10,14 @@ from errors import APIError
 def create_app(db_path=None):
     app = Flask(__name__)
     if db_path is None:
-        db_path = db.DEFAULT_DB
+        db_path = os.environ.get("FOOD_BANK_DB_PATH") or db.DEFAULT_DB
     app.config["DB_PATH"] = str(db_path)
 
     db.init_app(app)
+
+    if os.environ.get("FOOD_BANK_DEMO_MODE", "").strip().lower() in ("1", "true", "yes", "on"):
+        from seed import seed
+        seed(db_path)
 
     from api.auth_routes import bp as auth_bp
     from api.exchange_routes import bp as exchanges_bp

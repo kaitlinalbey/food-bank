@@ -70,9 +70,11 @@ def _enrich_own_inventory(rows):
         enriched.append(item)
     return enriched
 
-def create_node_app(bank_id,api_url='http://127.0.0.1:5000',queue_path=None,outage_simulation=None):
+def create_node_app(bank_id,api_url=None,queue_path=None,outage_simulation=None):
     if not 1<=bank_id<=100:
         raise ValueError('Bank ID must be between 1 and 100.')
+    if api_url is None:
+        api_url=os.environ.get('FOOD_BANK_API_URL','http://127.0.0.1:5000')
     app=Flask(__name__)
     app.secret_key=os.environ.get('FOOD_BANK_SESSION_SECRET') or secrets.token_hex(32)
     app.config.update(BANK_ID=bank_id,API_URL=api_url.rstrip('/'),
@@ -516,8 +518,9 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description='Individual food bank UI node')
     parser.add_argument('--bank',type=int,required=True)
     parser.add_argument('--port',type=int,default=None)
-    parser.add_argument('--api',default='http://127.0.0.1:5000')
+    parser.add_argument('--api',default=os.environ.get('FOOD_BANK_API_URL','http://127.0.0.1:5000'))
     parser.add_argument('--host',default='127.0.0.1')
     options=parser.parse_args()
     create_node_app(options.bank,options.api).run(
-        host=options.host,port=options.port or 5000+options.bank,debug=False,threaded=True)
+        host=options.host,port=options.port or int(os.environ.get('PORT') or 5000+options.bank),
+        debug=False,threaded=True)
