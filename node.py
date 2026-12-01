@@ -319,6 +319,11 @@ def create_node_app(bank_id,api_url=None,queue_path=None,outage_simulation=None)
         return render_template('matching.html',matches=data['matches'],shortages=shortages,
                                bank=data['bank'],user=current_user())
 
+    @app.get('/food-bank-tracker')
+    @page
+    def foodbank_track_page():
+        return render_template('foodbanktrack.html')
+
     TRANSFER_TABS=('all','incoming','outgoing','pending','accepted','completed')
 
     @app.get('/transfers')

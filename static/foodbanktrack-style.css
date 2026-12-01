@@ -1,101 +1,44 @@
-body {
-    font-family: Arial, sans-serif;
-    background-color: #E1E1E1;
-}
+/*Edited the css where this css will handle the map while the design aspect links up to the rest of the website - Kaitlin */
 
-header.primary {
-  background-color: #7b263d;
-  color: #fff;
-  padding: 10px;
-  text-align: center;
-}
-
-header.primary h1{
-  font-size: 40px;
-  margin-bottom: 30px;
-}
-
-section {
-    background-color: #fff;
-    padding: 20px;
-    margin: 20px 0;
-    border-radius: 8px;
-}
-
-h2 {
-    color: #7b263d;
-}
-
-button {
-    font-size: 15px;
-    background-color: #7b263d;
-    color: #fff;
-    border-radius: 5px;
-    padding: 10px 15px;
-    margin: 5px;
-    
-}
-
-button:hover {
-    background-color: #5c1c2e;
-}
-
-#map {
-    position: relative;
-    aspect-ratio: 16/9;
-    width: 100%;
-    max-width: 900px;
-    border: 2px solid #ccc;
-    border-radius: 8px;
-    margin-top: 15px;
-}
-
-#map img {
-  height: 100%;
+.tracker-map {
+  position: relative;
+  aspect-ratio: 16 / 9;
   width: 100%;
-  object-fit: fill;
+  max-width: 900px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-top: 14px;
 }
 
-
-#node1,#node2,#node3,#node4 {
-    position: absolute;
-    border-radius: 50%;
-    width: 25px;
-    height: 25px;
-    padding: 0;
-    margin: 0;
+.tracker-map img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-#node1 {
-    left: 50%;
-    top: 55%;
-    background-color: #800000;
-}
-
-#node2 {
-    left: 25%;
-    top: 5%;
-    background-color: #800000;
-}
-
-#node3 {
-    left: 15%;
-    top: 40%;
-    background-color: #800000;
-}
-
-footer.primary {
-  background-color: #7b263d;
+.tracker-node {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--accent);
   color: #fff;
-  padding: 10px;
-  text-align: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
 }
 
-footer.primary p {
-    font-size: 15px;
-    margin-bottom: 25px;
+.tracker-node:hover {
+  background: var(--accent-dark);
 }
 
-footer.primary a {
-    color: #fff;
+#node1 { left: 50%; top: 55%; }
+#node2 { left: 25%; top: 5%; }
+#node3 { left: 15%; top: 40%; }
+
+.cards > .panel {
+  margin: 0;
 }

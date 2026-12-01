@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %}{% if self.title() %} · {% endif %}Food Bank Database</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% block extra_head %}{% endblock %}
 </head>
 <body>
 {% set signed_in = session.get('token') %}
@@ -37,6 +38,7 @@
     <p class="nav-group">Inventory</p>
     {{ navlink('my_inventory_page', 'My inventory') }}
     {{ navlink('matching_page', 'Supply matching') }}
+    {{ navlink('foodbank_track_page', 'Food Bank Tracker') }}
     <p class="nav-group">Operations</p>
     {{ navlink('transfers_page', 'Transfers') }}
     <p class="nav-group">System</p>

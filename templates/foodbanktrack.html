@@ -1,71 +1,53 @@
-<!DOCTYPE html>
-<html lang="en">
+{% extends 'base.html' %}
+{% block title %}Food Bank Tracker{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='foodbanktrack-style.css') }}">
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Food Bank Tracker</h1>
+  <p class="lead">Explore the food banks in our network.</p>
+</div>
 
-  <head>
-    <title>Food Bank Tracker</title>
-      <meta charset="utf-8" />
-      <meta name="viewport" content="width=device-width, initial-scale=1"> 
-      <meta name="description" content="This is a page for locating local food banks around the city" />
-      <meta name="author" content="Team Earth" />
-      <link href="foodbanktrack-style.css" rel="stylesheet" />
-  </head>
+<section class="panel">
+  <h2>Food Bank Locations</h2>
+  <p class="lead">Select a marker to view a food bank’s details.</p>
+  <div id="map" class="tracker-map">
+    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSmm98g6l8ZxP3Blq-9ZBXF7CHjK6PpvTZIelatM4_Rlwnfw1c_26rnm-le&s=10" alt="Map showing food bank locations">
+    <button id="node1" class="tracker-node" type="button" aria-label="Central Food Pantry">1</button>
+    <button id="node2" class="tracker-node" type="button" aria-label="Northside Food Pantry">2</button>
+    <button id="node3" class="tracker-node" type="button" aria-label="Westside Food Pantry">3</button>
+  </div>
+</section>
 
-  <body>
-    <main>
-      <header class="primary">
-        <h1>Food Bank Tracker</h1>
-      </header>
+<section class="panel" aria-live="polite">
+  <h2>Currently Selected Food Bank</h2>
+  <h3 id="foodbankName">Central Food Pantry</h3>
+  <p><strong>Street Address:</strong> <em id="foodbankAddress">110 Main Street</em></p>
+  <p><strong>City/State/ZIP:</strong> <em id="foodbankCSZ">Dinkleberg, FL 33307</em></p>
+  <p><strong>Hours of Operation:</strong> <em id="foodbankHours">Monday - Friday, 9 AM - 5 PM</em></p>
+  <p><strong>Phone Number:</strong> <em id="foodbankPhoneNumber">(561) 536-2198</em></p>
+</section>
 
-      <section>
-        <h2>Food Bank Locations</h2>
-
-        <p><em>Click any node to get more information about food bank!</em></p>
-
-        <!--section for map & nodes representing each food bank  -->
-        <div id="map">
-          <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSmm98g6l8ZxP3Blq-9ZBXF7CHjK6PpvTZIelatM4_Rlwnfw1c_26rnm-le&s=10" alt="City Map" />
-          <button id="node1" type="button">1</button>
-          <button id="node2" type="button">2</button>
-          <button id="node3" type="button">3</button>
-        </div>
-      </section>
-
-    <section>
-      
-      <h2>Currently Selected Food Bank</h2>
-
-      <h3 id="foodbankName">Central Food Pantry</h3>
-        <p><strong>Street Address:</strong><em id="foodbankAddress">110 Main Street</em></p>
-        <p><strong>City/State/ZIP:</strong><em id="foodbankCSZ">Dinkleberg, FL 33307</em></p>
-        <p><strong>Hours of Operation:</strong><em id="foodbankHours">Monday - Friday, 9 AM - 5 PM</em></p>
-        <p><strong>Phone Number:</strong><em id="foodbankPhoneNumber">(561) 536-2198</em></p>
-
-    </section>
-
-    <section>
-      <h2>Local Food Banks</h2>
-
-      <h3>Central Food Pantry</h3>
-        <p>Central food pantry providing and assisting families in need for the last 5 decades!</p>
-          <button id="viewCentral">View Details</button>
-
-      <h3>Northside Food Pantry</h3>
-        <p>Incredible food bank located in northern part of Dinkleberg providing for community around Mt. Greenwood Reserve</p>
-          <button id="viewNorthside">View Details</button>
-
-      <h3>Westside Food Pantry</h3>
-        <p><em>Westside food bank providing and collecting rations for their community!</em></p>
-          <button id="viewWestside">View Details</button>
-
-    <footer class="primary">
-      <p>&copy; 2026 Team Earth | <a href="#top">Back to Top</a></p>
-      <p id="footnote-1">This site was created as a group project for educational purposes.</p>
-    </footer>
-
-  </main>
-
-    <script src="foodbanktrack-script.js"></script>
-    
-</body>
-  
-</html>
+<section class="panel">
+  <h2>Local Food Banks</h2>
+  <div class="cards">
+    <article class="panel">
+          <h3>Central Food Pantry</h3>
+          <p>Central food pantry providing and assisting families in need for the last 5 decades!</p>
+          <button id="viewCentral" class="btn btn-primary" type="button">View Details</button>
+    </article>
+    <article class="panel">
+          <h3>Northside Food Pantry</h3>
+          <p>Incredible food bank located in northern part of Dinkleberg providing for community around Mt. Greenwood Reserve</p>
+          <button id="viewNorthside" class="btn btn-primary" type="button">View Details</button>
+    </article>
+    <article class="panel">
+          <h3>Westside Food Pantry</h3>
+          <p>Westside food bank providing and collecting rations for their community!</p>
+          <button id="viewWestside" class="btn btn-primary" type="button">View Details</button>
+    </article>
+  </div>
+</section>
+<script src="{{ url_for('static', filename='foodbanktrack-script.js') }}" defer></script>
+{% endblock %}
