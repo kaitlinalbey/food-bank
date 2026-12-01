@@ -96,7 +96,44 @@ This project is deployed using Google Cloud Run and Firebase App Hosting
 - Add pagination and a dedicated task screen for drivers.
 - Allow more operations (such as transfer actions) to be queued while offline.
 
-## 9. Screenshots of the Pages 
+## 9. Screenshots of pages and login
 
+*Login*
 
+![Login page](docs/screenshots/Fb0.png)
 
+*Dashboard*
+
+![Dashboard](docs/screenshots/Fb1.png)
+
+*My inventory*
+
+![My inventory](docs/screenshots/Fb2.png)
+
+*Edit inventory*
+
+![Edit inventory](docs/screenshots/fb3.png)
+
+*Supply matching*
+
+![Supply matching](docs/screenshots/Fb4.png)
+
+*Transfers*
+
+![Transfers](docs/screenshots/Fb5.png)
+
+*Food Bank Tracker*
+
+![Food Bank Tracker map](docs/screenshots/Fb6.1.png)
+
+![Food Bank Tracker selected location](docs/screenshots/Fb6.2.png)
+
+*Accessibility*
+
+![Accessibility settings with light appearance](docs/screenshots/Fb7.1.png)
+
+![Accessibility settings with dark appearance](docs/screenshots/Fb7.2.png)
+
+*Offline synchronization*
+
+![Offline synchronization](docs/screenshots/Fb8.png)
