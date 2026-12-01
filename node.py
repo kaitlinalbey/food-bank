@@ -324,6 +324,11 @@ def create_node_app(bank_id,api_url=None,queue_path=None,outage_simulation=None)
     def foodbank_track_page():
         return render_template('foodbanktrack.html')
 
+    @app.get('/accessibility')
+    @page
+    def accessibility_page():
+        return render_template('accessibility.html')
+
     TRANSFER_TABS=('all','incoming','outgoing','pending','accepted','completed')
 
     @app.get('/transfers')

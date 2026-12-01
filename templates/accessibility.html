@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Accessibility{% endblock %}
+{% block content %}
+
+
+<div class = "page-head">
+  <h1>Accessibility</h1>
+  <p class="lead">Adjust text size across the site to make it easier to read.</p>
+</div>
+
+<section class = "panel accessibility-controls">
+  <h2>Appearance</h2>
+  <label class="appearance-toggle" for="dark-theme">
+    <input id= "dark-theme" data-theme-toggle type="checkbox">
+    Use dark appearance
+  </label>
+
+  <p  id="theme-status" class="small" role="status" aria-live="polite">Light appearance is selected by default.</p>
+
+  <h2>Text size</h2>
+  <label for = "font-scale">Choose a size from normal to 2.5 times normal.</label>
+
+  <p><output id="font-scale-value" for="font-scale" aria-live="polite">100% (1×)</output></p>
+  <input id="font-scale" data-font-scale type="range" min="100" max="250" step="25" value="100">
+
+  <p class="small">Your preference is saved in this browser and used throughout the site.</p>
+  <button id="font-scale-reset" class="btn" type="button">Reset to normal</button>
+  
+  <p id="font-scale-status" class ="small" role="status" aria-live="polite"></p>
+</section>
+{% endblock %}
